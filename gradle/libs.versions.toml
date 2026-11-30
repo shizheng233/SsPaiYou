@@ -1,9 +1,9 @@
 [versions]
 agentwebCore = "v5.1.1-androidx"
-agp = "9.4.1"
+agp = "9.5.3"
 composeWebview = "0.33.6"
 datatableMaterial3 = "0.13.0"
-expressiveSettings = "1.0.0"
+expressiveSettings = "1.1.0"
 flexmarkAll = "0.64.8"
 jsoup = "1.23.2"
 kotlin = "2.4.21"
@@ -20,6 +20,7 @@ material = "1.14.0"
 multiplatformMarkdownRenderer = "0.46.0"
 richeditorCompose = "1.2.1"
 zoomimage-last = "1.7.0"
+roomKtx = "2.8.5"
 
 [libraries]
 agentweb-core = { module = "io.github.justson:agentweb-core", version.ref = "agentwebCore" }
@@ -52,6 +53,7 @@ multiplatform-markdown-renderer-coil2 = { module = "com.mikepenz:multiplatform-m
 richeditor-compose = { module = "com.mohamedrejeb.richeditor:richeditor-compose", version.ref = "richeditorCompose" }
 zoomimage-core = { module = "io.github.panpf.zoomimage:zoomimage-compose", version.ref = "zoomimage-last" }
 zoomimage-coil2 = { module = "io.github.panpf.zoomimage:zoomimage-compose-coil2", version.ref = "zoomimage-last" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "roomKtx" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

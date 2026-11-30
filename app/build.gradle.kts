@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.konan.properties.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(common.plugins.ksp)
     alias(common.plugins.tools.hilt)
@@ -19,7 +18,11 @@ kotlin {
 
 android {
     namespace = "com.shihcheeng.sspaiyou"
-    compileSdk = 37
+    compileSdk{
+        version = release(37){
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         val file = project.rootProject.file("version.code.properties")
