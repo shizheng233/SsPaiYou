@@ -17,6 +17,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SsPaiYou"
         android:usesCleartextTraffic="true"
+        tools:ignore="Instantiatable"
         tools:targetApi="tiramisu">
         <activity
             android:name=".MainActivity"
@@ -28,7 +29,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".activities.detail.DetailActivity" />
     </application>
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
 
 </manifest>
