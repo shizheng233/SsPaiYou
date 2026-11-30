@@ -93,6 +93,7 @@ fun DetailScreen(
     var showCommentPushEditor by rememberSaveable { mutableStateOf(false) }
     val (commentByUserEditing, onUserEditing) = rememberSaveable { mutableStateOf("") }
     val bottomAppBarScrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
+    val readerNewFace by viewModel.readerNewFace.collectAsStateWithLifecycle()
 
     LaunchedEffect(commentStatus) {
         val message = when (val status = commentStatus) {
@@ -186,7 +187,10 @@ fun DetailScreen(
     }
     val innerOpen by setting.observe(SettingData.urlIsOpenInner)
         .collectAsStateWithLifecycle(initialValue = true)
+    val showBanner by setting.observe(SettingData.readerBanner)
+        .collectAsStateWithLifecycle(initialValue = false)
     val urlHandler = customUriHandler(urlIsInnerOpen = innerOpen, onInnerOpen = onLinkClick)
+    val readingProgress = { state.readingProgress() }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -221,9 +225,10 @@ fun DetailScreen(
                     // Includes scrolling within the first item, and becomes false again at the top.
                     showProgressBar = state.canScrollBackward,
                     // Defer the per-pixel state read to the progress indicator.
-                    progress = { state.readingProgress() },
+                    progress = readingProgress,
                     scrollBehavior = scrollBehavior,
-                    onNavBack = onNavBack
+                    onNavBack = onNavBack,
+                    isNewReaderFace = readerNewFace
                 )
             },
             bottomBar = {
@@ -251,6 +256,7 @@ fun DetailScreen(
                         isLike = article.liked,
                         likeEnabled = !isLikeUpdating,
                         bottomAppBarScrollBehavior = bottomAppBarScrollBehavior,
+                        readingProgress = readingProgress.takeIf { readerNewFace },
                         onPostCommentClick = {
                             if (token.isNullOrBlank()) {
                                 scope.launch {
@@ -267,7 +273,7 @@ fun DetailScreen(
             TriStateScreen(
                 triState = data,
                 padding = PaddingValues(
-                    top = padding.calculateTopPadding(),
+                    top = if (readerNewFace) 0.dp else padding.calculateTopPadding(),
                     bottom = 0.dp
                 ),
                 onError = {
@@ -295,15 +301,19 @@ fun DetailScreen(
                                 state = state,
                                 title = it.title,
                                 author = it.author,
+                                banner = it.banner,
                                 publishedDate = publishedDate,
                                 tags = tags,
+                                showBanner = showBanner,
                                 blocks = contentBlocks,
                                 extendsBodys = bodyExtendsBodys,
                                 bottomPadding = padding.calculateBottomPadding(),
                                 onAvatarClick = onAvatarClick,
                                 onTagClick = onTagClick,
                                 onImageClick = { x -> selectedImageUrl = x },
-                                onBlockCommentsClick = { blockId -> selectedCommentBlockId = blockId },
+                                onBlockCommentsClick = { blockId ->
+                                    selectedCommentBlockId = blockId
+                                },
                             )
                         }
                     }

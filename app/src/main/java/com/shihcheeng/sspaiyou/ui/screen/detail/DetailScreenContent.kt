@@ -4,9 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,8 +18,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.style.TextAlign
@@ -25,16 +30,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.compose.Markdown
-import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.model.markdownAnimations
+import com.mikepenz.markdown.model.markdownDimens
 import com.mikepenz.markdown.model.markdownPadding
 import com.shihcheeng.sspaiyou.api.data.actrcle.ArticleAuthor
 import com.shihcheeng.sspaiyou.ui.compoents.ReaderImage
-import com.shihcheeng.sspaiyou.ui.compoents.ReaderMarkdownImage
 import com.shihcheeng.sspaiyou.ui.theme.sspaiReaderTypo
 import com.shihcheeng.sspaiyou.ui.theme.toMarkDownColors
 import com.shihcheeng.sspaiyou.utils.LocalComposeSetting
 import com.shihcheeng.sspaiyou.utils.SSPaiUrlHandler
+import com.shihcheeng.sspaiyou.utils.imageUrlForNullable
 import com.shihcheeng.sspaiyou.utils.settingdata.SettingData
 
 
@@ -43,6 +48,8 @@ fun DetailScreenContent(
     modifier: Modifier = Modifier,
     state: LazyListState,
     title: String,
+    banner: String? = null,
+    showBanner: Boolean,
     author: ArticleAuthor,
     publishedDate: String,
     tags: List<String>,
@@ -58,57 +65,62 @@ fun DetailScreenContent(
     val markdownColors = MaterialTheme.colorScheme.toMarkDownColors()
     val markdownPadding = markdownPadding(
         block = 6.dp,
-        blockQuoteText = PaddingValues(all = 8.dp)
+        blockQuoteText = PaddingValues(all = 4.dp),
+        blockQuoteBar = PaddingValues.Absolute(left = 16.dp, right = 4.dp),
+        listIndent = 0.dp
     )
     val markdownAnimations = markdownAnimations()
 
-    val markdownComponents = markdownComponents(
-        image = {
-            ReaderMarkdownImage(
-                content = it.content,
-                node = it.node,
-                onImageClick = onImageClick
-            )
-        },
-        paragraph = {
-            DetailMarkdownParagraph(
-                content = it.content,
-                node = it.node,
-                style = it.typography.paragraph
-            )
-        },
-        table = {
-            DetailArticleTable(
-                content = it.content,
-                node = it.node,
-                style = it.typography.table
-            )
-        }
-    )
+    val markdownComponents = remember(onImageClick) {
+        DetailMarkComponents(
+            padding = PaddingValues(horizontal = 16.dp),
+            onImageClick = onImageClick,
+        )
+    }
     val imageTransformer = remember { DetailImageTransform() }
     val setting = LocalComposeSetting.current
     val readerFontScale by setting.observe(SettingData.readerScale)
         .collectAsStateWithLifecycle(initialValue = 1.15f)
+    val readerNewFace by setting.observe(SettingData.readerFace)
+        .collectAsStateWithLifecycle(initialValue = false)
     val innerCommentShape = MaterialTheme.shapes.medium
+    val hasBanner by remember(banner, showBanner) {
+        mutableStateOf(banner != null && showBanner)
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .then(modifier),
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
             bottom = 32.dp + bottomPadding
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         state = state
     ) {
+        if (hasBanner) {
+            item(
+                key = DetailScreenKey.BANNER_TOP,
+                contentType = DetailScreenKey.BANNER_TOP
+            ) {
+                ArticleBanner(
+                    model = imageUrlForNullable(banner),
+                    newFace = readerNewFace
+                )
+            }
+        }
         item(
             key = DetailScreenKey.HEADER,
             contentType = DetailScreenKey.HEADER
         ) {
             DetailArticleTitle(
-                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+                modifier = Modifier
+                    .padding(top = 8.dp, bottom = 16.dp)
+                    .padding(horizontal = 16.dp)
+                    .then(
+                        if (!hasBanner) Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                        else Modifier
+                    ),
                 title = title,
                 publishedDate = publishedDate,
                 tags = tags,
@@ -123,9 +135,11 @@ fun DetailScreenContent(
                 nickname = author.nickname,
                 avatar = author.avatar,
                 bio = author.bio,
-                modifier = Modifier.clickable(enabled = author.slug.isNotBlank()) {
-                    onAvatarClick(author.slug)
-                }
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .clickable(enabled = author.slug.isNotBlank()) {
+                        onAvatarClick(author.slug)
+                    }
             )
         }
         // 这是少数派特色区块，比如早报、推荐之类的，主要是官方在用。
@@ -134,6 +148,7 @@ fun DetailScreenContent(
                 articleExtendsBodyBlock(
                     innerCommentShape = innerCommentShape,
                     readerFontScale = readerFontScale,
+                    readerNewFace = readerNewFace,
                     detailImageTransform = imageTransformer,
                     markdownColors = markdownColors,
                     markdownPadding = markdownPadding,
@@ -147,7 +162,7 @@ fun DetailScreenContent(
             }
 
         }
-        //with AI, 这是主要的内容去，少数派一般的文章就只有这个块。
+        //with AI, 这是主要的内容区，少数派一般的文章就只有这个块。
         itemsIndexed(
             items = blocks,
             key = { index, _ -> "content_$index" },
@@ -166,25 +181,41 @@ fun DetailScreenContent(
                     typography = sspaiReaderTypo(fontScale = readerFontScale),
                     padding = markdownPadding,
                     components = markdownComponents,
-                    animations = markdownAnimations
+                    animations = markdownAnimations,
+                    dimens = markdownDimens()
                 )
 
-                is DetailContent.Image -> DetailContentImage(item, onImageClick)
+                is DetailContent.Image -> DetailContentImage(
+                    image = item,
+                    newFace = readerNewFace,
+                    onImageClick = onImageClick,
+                    modifier = Modifier.padding(
+                        horizontal = if (readerNewFace) 0.dp else 16.dp
+                    )
+                )
             }
         }
     }
 }
 
 @Composable
-fun DetailContentImage(image: DetailContent.Image, onImageClick: ((String) -> Unit)?) {
+fun DetailContentImage(
+    modifier: Modifier = Modifier,
+    image: DetailContent.Image,
+    newFace: Boolean,
+    onImageClick: ((String) -> Unit)?
+) {
     Column(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(modifier)
     ) {
         ReaderImage(
             url = image.url,
             contentDescription = image.caption,
             aspectRatio = image.aspectRatio,
-            onImageClick = onImageClick
+            onImageClick = onImageClick,
+            shape = if (newFace) RectangleShape else MaterialTheme.shapes.medium
         )
         if (!image.caption.isNullOrBlank()) {
             Text(
@@ -195,6 +226,7 @@ fun DetailContentImage(image: DetailContent.Image, onImageClick: ((String) -> Un
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp, bottom = 8.dp)
+                    .padding(horizontal = 24.dp)
             )
         }
     }
@@ -236,6 +268,7 @@ fun DetailScreenContentPreview() {
         publishedDate = "06月16日",
         tags = listOf("Matrix", "社区速递"),
         blocks = blocks,
-        extendsBodys = emptyList()
+        extendsBodys = emptyList(),
+        showBanner = true
     )
 }

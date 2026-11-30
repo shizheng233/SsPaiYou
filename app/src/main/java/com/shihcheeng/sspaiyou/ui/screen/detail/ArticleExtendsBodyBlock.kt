@@ -2,6 +2,7 @@ package com.shihcheeng.sspaiyou.ui.screen.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -55,8 +56,10 @@ import com.shihcheeng.sspaiyou.utils.imageUrlForNullable
  * @param onCommentsClick 点击内嵌评论区时的回调，参数为当前区块 ID。
  */
 fun LazyListScope.articleExtendsBodyBlock(
+    paddingValues: PaddingValues = PaddingValues(horizontal = 16.dp),
     innerCommentShape: CornerBasedShape,
     readerFontScale: Float,
+    readerNewFace: Boolean,
     detailImageTransform: DetailImageTransform,
     markdownColors: MarkdownColors,
     markdownPadding: MarkdownPadding,
@@ -73,7 +76,8 @@ fun LazyListScope.articleExtendsBodyBlock(
     ) {
         Text(
             text = x.title,
-            style = sspaiReaderTypo(fontScale = readerFontScale).h2
+            style = sspaiReaderTypo(fontScale = readerFontScale).h2,
+            modifier = Modifier.padding(paddingValues)
         )
     }
     itemsIndexed(
@@ -99,7 +103,14 @@ fun LazyListScope.articleExtendsBodyBlock(
                 animations = markdownAnimations
             )
 
-            is DetailContent.Image -> DetailContentImage(item, onImageClick)
+            is DetailContent.Image -> DetailContentImage(
+                image = item,
+                newFace = readerNewFace,
+                onImageClick = onImageClick,
+                modifier = Modifier.padding(
+                    horizontal = if (readerNewFace) 0.dp else 16.dp
+                )
+            )
         }
     }
     item(
@@ -110,7 +121,7 @@ fun LazyListScope.articleExtendsBodyBlock(
                 (x.comments.isNotEmpty() || x.commentCount > 0)
         Column(
             modifier = Modifier
-                .padding(all = 6.dp)
+                .padding(all = 24.dp)
                 .click(
                     enabled = canOpenComments,
                     onClick = { onCommentsClick?.invoke(x.id) },

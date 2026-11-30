@@ -14,14 +14,18 @@ import com.shihcheeng.sspaiyou.ui.screen.detail.DetailMarkDownParser
 import com.shihcheeng.sspaiyou.utils.LocalTokenManager
 import com.shihcheeng.sspaiyou.utils.NetState
 import com.shihcheeng.sspaiyou.utils.extra.printStackOnlyDebug
+import com.shihcheeng.sspaiyou.utils.settingdata.SettingData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.expressive.settings.DataStoreSettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -32,7 +36,8 @@ class DetailViewModel @Inject constructor(
     private val repository: DetailRepository,
     private val markDownParser: DetailMarkDownParser,
     private val localTokenManager: LocalTokenManager,
-    private val historyRepository: HistoryRepository
+    private val historyRepository: HistoryRepository,
+    private val settingsRepository: DataStoreSettingsRepository
 ) : ViewModel() {
 
     val id = savedStateHandle.get<String>("id")
@@ -64,6 +69,11 @@ class DetailViewModel @Inject constructor(
     val bodyExtendsBlocks = _bodyExtendsBlocks.asStateFlow()
 
     private val commentArticleId = MutableStateFlow<Int?>(null)
+    val readerNewFace = settingsRepository.observe(SettingData.readerFace).stateIn(
+        scope = viewModelScope,
+        initialValue = false,
+        started = SharingStarted.Eagerly
+    )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val comments = commentArticleId.filterNotNull()
@@ -137,9 +147,8 @@ class DetailViewModel @Inject constructor(
                         current.copy(
                             liked = liked,
                             articleCount = current.articleCount.copy(
-                                likeCount = (current.articleCount.likeCount + countChange).coerceAtLeast(
-                                    0
-                                )
+                                likeCount = (current.articleCount.likeCount + countChange)
+                                    .coerceAtLeast(0)
                             )
                         )
                     )
@@ -255,6 +264,7 @@ class DetailViewModel @Inject constructor(
                 val blocks = withContext(Dispatchers.Default) {
                     markDownParser.parse(dataI.body.trimIndent())
                 }
+                //Log.i("DETAIL::BLOCK::DATA",blocks.toString())
                 _bodyExtendsBlocks.emit(bodyBlocks)
                 _contentBlocks.emit(blocks)
                 _data.emit(NetState.Success(dataI))

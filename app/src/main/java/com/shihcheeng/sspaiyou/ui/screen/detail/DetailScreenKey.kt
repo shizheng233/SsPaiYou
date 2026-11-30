@@ -6,5 +6,6 @@ enum class DetailScreenKey {
     CONTENT,
     IMAGE,
     INNER_COMMENT,
-    INNER_DIVIDER
+    INNER_DIVIDER,
+    BANNER_TOP
 }
