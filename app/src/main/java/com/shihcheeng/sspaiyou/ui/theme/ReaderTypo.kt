@@ -51,7 +51,7 @@ val ReaderH1Title = DefaultTextStyle.copy(
     fontWeight = FontWeight.Bold,
     fontSize = 22.sp,
     lineHeight = ReaderDefTypeToken.TitleLargeLineHeight,
-    letterSpacing = ReaderDefTypeToken.TitleLargeTracking
+    letterSpacing = ReaderDefTypeToken.TitleLargeTracking,
 )
 
 val ReaderH2Title = DefaultTextStyle.copy(
@@ -59,7 +59,7 @@ val ReaderH2Title = DefaultTextStyle.copy(
     fontWeight = FontWeight.Bold,
     fontSize = 20.sp,
     lineHeight = ReaderDefTypeToken.TitleMediumLineHeight,
-    letterSpacing = ReaderDefTypeToken.TitleMediumTracking
+    letterSpacing = ReaderDefTypeToken.TitleMediumTracking,
 )
 
 val ReaderH3Title = DefaultTextStyle.copy(
