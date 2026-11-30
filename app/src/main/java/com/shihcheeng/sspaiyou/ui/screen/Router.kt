@@ -8,6 +8,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.shihcheeng.sspaiyou.database.datamodel.LocalRecordDataModel
 import com.shihcheeng.sspaiyou.ui.screen.Router.Bullet.proceedToBullet
 import com.shihcheeng.sspaiyou.ui.screen.Router.Column.proceedToColumn
 import com.shihcheeng.sspaiyou.ui.screen.Router.Detail.proceedToDetail
@@ -27,6 +28,7 @@ import com.shihcheeng.sspaiyou.ui.screen.innerbrowser.WebUrlBrowserScreen
 import com.shihcheeng.sspaiyou.ui.screen.login.WebLoginScreen
 import com.shihcheeng.sspaiyou.ui.screen.main.MainScreen
 import com.shihcheeng.sspaiyou.ui.screen.notity.NotifyScreen
+import com.shihcheeng.sspaiyou.ui.screen.setting.ReaderSettingScreen
 import com.shihcheeng.sspaiyou.ui.screen.setting.SSPaiSettingScreen
 import com.shihcheeng.sspaiyou.ui.screen.sreach.SearchScreen
 import com.shihcheeng.sspaiyou.ui.screen.tags.TagsScreen
@@ -112,6 +114,9 @@ fun Router(
                 onBack = navHostController::popBackStack,
                 onSeeLibsClick = {
                     navHostController proceedTo Router.OpensourceLibs
+                },
+                onReaderSetting = {
+                    navHostController proceedTo Router.ReaderSetting
                 }
             )
         }
@@ -172,7 +177,7 @@ fun Router(
                 onBacK = navHostController::popBackStack,
                 gotoItem = { record ->
                     val detailId = when (record.detailRoute) {
-                        com.shihcheeng.sspaiyou.database.datamodel.LocalRecordDataModel.DETAIL_ROUTE_MEMBER_SLUG -> record.slug
+                        LocalRecordDataModel.DETAIL_ROUTE_MEMBER_SLUG -> record.slug
                         else -> record.postId.toString()
                     }
                     detailId?.let { navHostController.proceedToDetail(it) }
@@ -198,6 +203,11 @@ fun Router(
             NotifyScreen(
                 onBack = navHostController::popBackStack,
                 onArticleClick = { navHostController.proceedToDetail(it) }
+            )
+        }
+        composable(Router.ReaderSetting.name) {
+            ReaderSettingScreen(
+                onBack = navHostController::popBackStack
             )
         }
     }
@@ -329,9 +339,15 @@ sealed interface Router {
         }
     }
 
-    object Notify : Router {
+    data object Notify : Router {
         override val name: String
             get() = "NOTIFY"
+
+    }
+
+    data object ReaderSetting : Router {
+        override val name: String
+            get() = "READER_SETTING"
 
     }
 

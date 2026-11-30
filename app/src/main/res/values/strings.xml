@@ -127,6 +127,7 @@
     <string name="dynamic_color">动态主题</string>
     <string name="use_wallpaper_colors_on_android_12_and_later">在12+设备上使用壁纸颜色主题</string>
     <string name="reader">阅读器</string>
+    <string name="reader_preview">阅读器预览</string>
     <string name="font_scale">字体缩放</string>
     <string name="about_app">关于</string>
     <string name="version">版本</string>
@@ -165,4 +166,10 @@
     <string name="all_notify_clear">通知全部已读</string>
     <string name="discover">发现</string>
     <string name="hot">热门</string>
+    <string name="reader_interface">阅读器界面</string>
+    <string name="reader_interface_desc">设置或调整阅读器的界面</string>
+    <string name="enable_top_banner">开启头图</string>
+    <string name="top_banner_desc">头图位置取决于当前阅读器界面</string>
+    <string name="interface_enable">开启体验版界面</string>
+    <string name="interface_enable_desc">注意：“体验版界面”是个名字</string>
 </resources>

@@ -41,6 +41,7 @@ fun SSPaiSettingScreen(
     viewModel: SettingViewModel = hiltViewModel(),
     repository: SettingsRepository = LocalComposeSetting.current,
     onBack: () -> Unit,
+    onReaderSetting: () -> Unit,
     onSeeLibsClick: () -> Unit,
 ) {
     val context = LocalResources.current
@@ -68,6 +69,11 @@ fun SSPaiSettingScreen(
                 )
             }
             group(title = context.getString(R.string.reader)) {
+                action(
+                    title = context.getString(R.string.reader_interface),
+                    description = context.getString(R.string.reader_interface_desc),
+                    id = KEY_ACTION_OF_GO_TO_READER_SETTING
+                )
                 toggle(
                     key = SettingData.urlIsOpenInner,
                     title = context.getString(R.string.use_inner_browser_title),
@@ -129,9 +135,8 @@ fun SSPaiSettingScreen(
         onAction = { x ->
             when (x.id) {
                 KEY_ACTION_OF_SEE_LIBS -> onSeeLibsClick()
-                KEY_ACTION_OF_CLEAR_USER_LOGIN -> {
-                    logoutDialog = true
-                }
+                KEY_ACTION_OF_CLEAR_USER_LOGIN -> logoutDialog = true
+                KEY_ACTION_OF_GO_TO_READER_SETTING -> onReaderSetting()
             }
         }
     )
@@ -184,4 +189,5 @@ fun SSPaiSettingScreen(
 }
 
 private const val KEY_ACTION_OF_SEE_LIBS = "KEY_ACTION_OF_SEE_LIBS"
+private const val KEY_ACTION_OF_GO_TO_READER_SETTING = "KEY_ACTION_OF_GO_TO_READER_SETTING"
 private const val KEY_ACTION_OF_CLEAR_USER_LOGIN = "KEY_ACTION_OF_CLEAR_USER_LOGIN"
