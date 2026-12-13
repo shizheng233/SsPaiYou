@@ -37,6 +37,9 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.shihcheeng.sspaiyou.R
+import com.shihcheeng.sspaiyou.api.data.notification.CommentNotification
+import com.shihcheeng.sspaiyou.api.data.notification.OnlineNotification
+import com.shihcheeng.sspaiyou.repository.NotificationEntry
 import com.shihcheeng.sspaiyou.ui.compoents.Error
 import com.shihcheeng.sspaiyou.ui.compoents.ErrorItem
 import com.shihcheeng.sspaiyou.ui.compoents.Pager
@@ -112,10 +115,7 @@ fun NotifyScreen(
                     when (index) {
                         0 -> {
                             val items = viewModel.online.collectAsLazyPagingItems()
-                            NotificationList(
-                                itemKey = {
-                                    "${it.articleId}::${it.commentId}"
-                                },
+                            NotificationList<OnlineNotification>(
                                 items = items,
                                 topPadding = 16.dp,
                                 bottomPadding = padding.calculateBottomPadding() + 24.dp
@@ -153,8 +153,7 @@ fun NotifyScreen(
 
                         else -> {
                             val items = viewModel.comments.collectAsLazyPagingItems()
-                            NotificationList(
-                                itemKey = { "${it.title}::${it.id}" },
+                            NotificationList<CommentNotification>(
                                 items = items,
                                 topPadding = 16.dp,
                                 bottomPadding = padding.calculateBottomPadding() + 24.dp
@@ -201,14 +200,13 @@ private fun articleTarget(id: Int, slug: String, member: Boolean): String? =
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun <T : Any> NotificationList(
-    items: LazyPagingItems<T>,
-    itemKey: ((T) -> Any)? = null,
+internal fun <T : Any> NotificationList(
+    items: LazyPagingItems<NotificationEntry<T>>,
     topPadding: Dp,
     bottomPadding: Dp,
     startPadding: Dp = 16.dp,
     endPadding: Dp = 16.dp,
-    row: @Composable (T) -> Unit
+    row: @Composable (T) -> Unit,
 ) {
     val refresh = items.loadState.refresh
     Box(Modifier.fillMaxSize()) {
@@ -245,10 +243,11 @@ private fun <T : Any> NotificationList(
                 }
                 items(
                     count = items.itemCount,
-                    key = itemKey?.let { items.itemKey(it) },
+                    // 同一条评论可能触发多条通知，使用当前账号和分类下唯一的消息 ID。
+                    key = items.itemKey { it.messageId },
                     contentType = { "notification" }
                 ) { index ->
-                    items[index]?.let { row(it) }
+                    items[index]?.let { row(it.notification) }
                 }
                 when (val append = items.loadState.append) {
                     is LoadState.Loading -> item {

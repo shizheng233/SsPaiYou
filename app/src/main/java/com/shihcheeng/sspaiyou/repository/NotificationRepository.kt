@@ -55,6 +55,11 @@ private fun onlineId(item: OnlineNotification): String = digest(
     )
 )
 
+data class NotificationEntry<T : Any>(
+    val messageId: String,
+    val notification: T,
+)
+
 @Singleton
 class NotificationRepository @Inject constructor(
     private val service: NotificationService,
@@ -150,17 +155,25 @@ class NotificationRepository @Inject constructor(
         ).flow
     }
 
-    fun online(token: String): Flow<PagingData<OnlineNotification>> =
+    fun online(token: String): Flow<PagingData<NotificationEntry<OnlineNotification>>> =
         stored(token, "online").map { page ->
-            page.map {
-                Json.decodeFromString<OnlineNotification>(it.payload).copy(isRead = it.isRead)
+            page.map { stored ->
+                NotificationEntry(
+                    messageId = stored.messageId,
+                    notification = Json.decodeFromString<OnlineNotification>(stored.payload)
+                        .copy(isRead = stored.isRead),
+                )
             }
         }
 
-    fun comments(token: String): Flow<PagingData<CommentNotification>> =
+    fun comments(token: String): Flow<PagingData<NotificationEntry<CommentNotification>>> =
         stored(token, "comment").map { page ->
-            page.map {
-                Json.decodeFromString<CommentNotification>(it.payload).copy(isRead = it.isRead)
+            page.map { stored ->
+                NotificationEntry(
+                    messageId = stored.messageId,
+                    notification = Json.decodeFromString<CommentNotification>(stored.payload)
+                        .copy(isRead = stored.isRead),
+                )
             }
         }
 }
