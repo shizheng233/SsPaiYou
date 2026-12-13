@@ -121,7 +121,7 @@ fun LazyListScope.articleExtendsBodyBlock(
                 (x.comments.isNotEmpty() || x.commentCount > 0)
         Column(
             modifier = Modifier
-                .padding(all = 24.dp)
+                .padding(horizontal = 24.dp, vertical = if (x.commentCount > 0) 4.dp else 0.dp)
                 .click(
                     enabled = canOpenComments,
                     onClick = { onCommentsClick?.invoke(x.id) },

@@ -273,7 +273,11 @@ fun DetailScreen(
             TriStateScreen(
                 triState = data,
                 padding = PaddingValues(
-                    top = if (readerNewFace) 0.dp else padding.calculateTopPadding(),
+                    top = if (readerNewFace) {
+                        0.dp
+                    } else {
+                        padding.calculateTopPadding()
+                    },
                     bottom = 0.dp
                 ),
                 onError = {
