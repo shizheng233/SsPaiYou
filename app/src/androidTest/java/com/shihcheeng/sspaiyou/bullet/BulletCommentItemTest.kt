@@ -2,6 +2,7 @@ package com.shihcheeng.sspaiyou.bullet
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,11 +59,38 @@ class BulletCommentItemTest {
                 }
             }
         }
-        compose.onNodeWithText("Blocked Author").assertIsDisplayed()
+        compose.onNodeWithText("Blocked Author")
+            .assertIsDisplayed()
+            .assertHasNoClickAction()
         compose.onNodeWithText(comment.body).assertDoesNotExist()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.onNodeWithText(context.getString(R.string.bullet_comment_hidden)).assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.bullet_comment_attachment, 1))
             .assertDoesNotExist()
+    }
+
+    @Test
+    fun pinnedAndChosenCommentShowsBothBadgesAndCounts() {
+        val comment = BulletComment(
+            author = BulletUser(nickname = "山间来信"),
+            top = true,
+            chosen = true,
+            likesCount = 24,
+            commentsCount = 3,
+        )
+        compose.setContent {
+            MaterialTheme {
+                BulletCommentItem(
+                    comment = comment,
+                    onUserClick = {},
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(context.getString(R.string.bullet_comment_top)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.bullet_comment_chosen)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.bullet_comment_likes, 24)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.bullet_comment_replies, 3)).assertIsDisplayed()
     }
 }

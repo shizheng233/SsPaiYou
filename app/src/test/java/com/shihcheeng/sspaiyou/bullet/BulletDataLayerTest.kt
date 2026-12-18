@@ -1,5 +1,7 @@
 package com.shihcheeng.sspaiyou.bullet
 
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.PagingConfig
@@ -7,11 +9,25 @@ import com.shihcheeng.sspaiyou.api.data.bullet.BulletData
 import com.shihcheeng.sspaiyou.api.data.bullet.comment.BulletComment
 import com.shihcheeng.sspaiyou.api.data.bullet.comment.BulletCommentDataModel
 import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletSingleDataModel
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletThumbUpBody
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletThumbUpResponse
 import com.shihcheeng.sspaiyou.api.service.BulletService
 import com.shihcheeng.sspaiyou.paging.BulletCommentPaging
+import com.shihcheeng.sspaiyou.paging.BulletReplyPaging
 import com.shihcheeng.sspaiyou.repository.BulletRepository
+import com.shihcheeng.sspaiyou.ui.screen.bullet.single.BulletLikeState
+import com.shihcheeng.sspaiyou.ui.screen.bullet.single.BulletSingleViewModel
+import com.shihcheeng.sspaiyou.ui.screen.detail.DetailMarkDownParser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -96,7 +112,135 @@ class BulletDataLayerTest {
         })
     }
 
+    @Test
+    fun repliesPageByOuterCountAndKeepTheThreadAndSnapshot() = runBlocking {
+        val service = FakeBulletService()
+        val paging = BulletReplyPaging(
+            service = service,
+            threadIdHash = "thread-a",
+        )
+        val before = System.currentTimeMillis() / 1000
+        val parent = BulletComment(
+            idHash = "parent",
+            reply = listOf(BulletComment(idHash = "child")),
+        )
+        service.comments = BulletCommentDataModel(
+            data = listOf(parent),
+            error = 0,
+            total = 2,
+        )
+        val first = paging.load(PagingSource.LoadParams.Refresh(null, 10, false))
+            as PagingSource.LoadResult.Page
+        assertEquals(1, first.nextKey)
+        assertEquals(parent, first.data.single())
+        val last = paging.load(PagingSource.LoadParams.Append(1, 10, false))
+            as PagingSource.LoadResult.Page
+        assertNull(last.nextKey)
+        assertEquals(listOf(0, 1), service.replyRequests.map { it.offset })
+        assertTrue(service.replyRequests.all {
+            it.limit == 10 && it.threadIdHash == "thread-a" && it.sortWay == "hot"
+        })
+        val timestamp = service.replyRequests.map { it.createdAt }.distinct().single()
+        assertTrue(timestamp in before..(System.currentTimeMillis() / 1000))
+
+        service.comments = BulletCommentDataModel(error = 403)
+        val failed = paging.load(PagingSource.LoadParams.Refresh(null, 10, false))
+        assertTrue(failed is PagingSource.LoadResult.Error)
+        service.failure = CancellationException("cancelled")
+        val cancellation = assertThrows(CancellationException::class.java) {
+            runBlocking { paging.load(PagingSource.LoadParams.Refresh(null, 10, false)) }
+        }
+        assertSame(service.failure, cancellation)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun likesRequireLoginAndOnlyApplyOnceAfterSuccessForTheSameSession() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(scheduler = testScheduler))
+        var token: String? = null
+        val service = FakeBulletService()
+        val viewModel = BulletSingleViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = BulletRepository(service = service),
+            parser = DetailMarkDownParser(),
+            readToken = { token },
+        )
+        val comment = BulletComment(
+            idHash = "thread",
+            likesCount = 4,
+        )
+        try {
+            viewModel.toggleLike(comment = comment)
+            runCurrent()
+            assertEquals(BulletLikeState.LikeError.NOT_LOGGED_IN, viewModel.likeState.value.error)
+            assertTrue(service.likes.isEmpty())
+
+            token = "first"
+            viewModel.toggleLike(comment = comment)
+            viewModel.toggleLike(comment = comment)
+            assertTrue(comment.idHash in viewModel.likeState.value.pending)
+            assertEquals(4, viewModel.likeState.value.applyTo(comment).likesCount)
+            runCurrent()
+            assertEquals(2, service.likes.single().status)
+            assertEquals("thread", service.likes.single().idHash)
+            assertEquals(5, viewModel.likeState.value.applyTo(comment).likesCount)
+            assertTrue(viewModel.likeState.value.applyTo(comment).liked)
+            assertTrue(viewModel.likeState.value.pending.isEmpty())
+
+            service.likeResponse = BulletThumbUpResponse(error = 403)
+            viewModel.toggleLike(comment = comment)
+            runCurrent()
+            assertEquals(0, service.likes.last().status)
+            assertEquals(BulletLikeState.LikeError.REQUEST_FAILED, viewModel.likeState.value.error)
+            assertEquals(5, viewModel.likeState.value.applyTo(comment).likesCount)
+            assertTrue(viewModel.likeState.value.pending.isEmpty())
+
+            service.likeResponse = BulletThumbUpResponse(error = 0)
+            viewModel.toggleLike(comment = comment)
+            runCurrent()
+            assertEquals(comment, viewModel.likeState.value.applyTo(comment))
+            assertNull(viewModel.likeState.value.error)
+
+            service.onLike = { token = "second" }
+            viewModel.toggleLike(comment = comment)
+            runCurrent()
+            assertEquals(comment, viewModel.likeState.value.applyTo(comment))
+        } finally {
+            viewModel.viewModelScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
+
     private class FakeBulletService : BulletService {
+        val replyRequests = mutableListOf<ReplyRequest>()
+        val likes = mutableListOf<BulletThumbUpBody>()
+        var likeResponse = BulletThumbUpResponse(error = 0)
+        var onLike: () -> Unit = {}
+
+        override suspend fun likeBulletPostComment(updateBody: BulletThumbUpBody): BulletThumbUpResponse {
+            likes += updateBody
+            onLike()
+            return likeResponse
+        }
+
+        override suspend fun getBulletCommentsInComment(
+            limit: Int,
+            offset: Int,
+            threadIdHash: String,
+            createdAt: Long,
+            sortWay: String,
+        ): BulletCommentDataModel {
+            replyRequests += ReplyRequest(
+                limit = limit,
+                offset = offset,
+                threadIdHash = threadIdHash,
+                createdAt = createdAt,
+                sortWay = sortWay,
+            )
+            failure?.let { throw it }
+            return comments
+        }
+
         var detail = BulletSingleDataModel(error = 0)
         var comments = BulletCommentDataModel(error = 0)
         var failure: Exception? = null
@@ -126,6 +270,14 @@ class BulletDataLayerTest {
             return comments
         }
     }
+
+    private data class ReplyRequest(
+        val limit: Int,
+        val offset: Int,
+        val threadIdHash: String,
+        val createdAt: Long,
+        val sortWay: String,
+    )
 
     private data class CommentRequest(
         val limit: Int,

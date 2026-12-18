@@ -106,6 +106,17 @@
     <string name="article_comment_likes">%1$d 赞</string>
     <string name="article_comment_replies">%1$d 条回复</string>
     <string name="article_comment_attachment">评论图片 %1$d</string>
+    <string name="bullet_like">点赞</string>
+    <string name="bullet_unlike">取消点赞</string>
+    <string name="bullet_like_error">点赞操作失败，请重试</string>
+    <string name="bullet_view_replies">查看回复</string>
+    <string name="bullet_replies_title">讨论回复</string>
+    <string name="bullet_replies_hot">按热度排序</string>
+    <string name="bullet_replies_refresh">刷新回复</string>
+    <string name="bullet_replies_close">关闭回复</string>
+    <string name="bullet_replies_empty">还没有回复</string>
+    <string name="bullet_replies_error">回复加载失败，请重试</string>
+    <string name="bullet_reply_to">回复 @%1$s</string>
     <string name="article_image_open">查看大图</string>
     <string name="article_image_fullscreen">大图预览，可双指缩放或双击放大</string>
     <string name="article_image_close">关闭大图</string>

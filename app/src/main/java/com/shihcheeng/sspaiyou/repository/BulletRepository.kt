@@ -5,8 +5,10 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.shihcheeng.sspaiyou.api.data.bullet.BulletData
 import com.shihcheeng.sspaiyou.api.data.bullet.comment.BulletComment
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletThumbUpBody
 import com.shihcheeng.sspaiyou.api.service.BulletService
 import com.shihcheeng.sspaiyou.paging.BulletCommentPaging
+import com.shihcheeng.sspaiyou.paging.BulletReplyPaging
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,10 +23,46 @@ class BulletRepository @Inject constructor(
         return checkNotNull(response.data) { "Bullet API returned no data" }
     }
 
-    fun comments(createdAt: Long, sortWay: String = "new"): Flow<PagingData<BulletComment>> =
-        Pager(
-            config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false)
-        ) {
-            BulletCommentPaging(service, createdAt, sortWay)
+    private val commentConfig = PagingConfig(
+        pageSize = 10,
+        initialLoadSize = 10,
+        enablePlaceholders = false,
+    )
+
+    fun comments(
+        createdAt: Long,
+        sortWay: String = "new",
+    ): Flow<PagingData<BulletComment>> = Pager(config = commentConfig) {
+        BulletCommentPaging(
+            service = service,
+            bulletCreatedAt = createdAt,
+            sortWay = sortWay,
+        )
+    }.flow
+
+    fun replies(threadIdHash: String): Flow<PagingData<BulletComment>> {
+        require(threadIdHash.isNotBlank())
+        return Pager(config = commentConfig) {
+            BulletReplyPaging(
+                service = service,
+                threadIdHash = threadIdHash,
+            )
         }.flow
+    }
+
+    suspend fun setCommentLiked(
+        idHash: String,
+        liked: Boolean,
+    ) {
+        require(idHash.isNotBlank())
+        val response = service.likeBulletPostComment(
+            updateBody = BulletThumbUpBody(
+                idHash = idHash,
+                status = if (liked) BulletComment.LIKED else BulletComment.NOT_LIKED,
+            ),
+        )
+        check(response.error == 0) {
+            response.msg.ifBlank { "点赞操作失败，错误码 ${response.error}" }
+        }
+    }
 }

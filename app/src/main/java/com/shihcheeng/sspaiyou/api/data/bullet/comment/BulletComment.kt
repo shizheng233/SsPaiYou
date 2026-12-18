@@ -46,5 +46,18 @@ data class BulletComment(
     val bulletCreatedAt: Long = 0L,
     val comments: JsonElement? = null,
     @SerialName("views_count")
-    val viewsCount: Int = 0
-)
+    val viewsCount: Int = 0,
+    val bullet: JsonElement? = null,
+    val thread: JsonElement? = null,
+    val reply: List<BulletComment>? = null,
+    @SerialName("reply_to_user")
+    val replyToUser: BulletUser? = null,
+) {
+    val liked: Boolean
+        get() = likeStatus == LIKED
+
+    companion object {
+        const val LIKED = 2
+        const val NOT_LIKED = 0
+    }
+}

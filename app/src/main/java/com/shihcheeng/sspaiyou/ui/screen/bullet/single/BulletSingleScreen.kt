@@ -19,13 +19,21 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +67,7 @@ import com.shihcheeng.sspaiyou.ui.compoents.ReaderMarkdownImage
 import com.shihcheeng.sspaiyou.ui.compoents.tristate.TriStateScreen
 import com.shihcheeng.sspaiyou.ui.compoents.tristate.pagingTriState
 import com.shihcheeng.sspaiyou.ui.screen.bullet.comment.BulletCommentItem
+import com.shihcheeng.sspaiyou.ui.screen.bullet.comment.BulletRepliesSheet
 import com.shihcheeng.sspaiyou.ui.screen.detail.DetailContent
 import com.shihcheeng.sspaiyou.ui.screen.detail.DetailImageTransform
 import com.shihcheeng.sspaiyou.ui.screen.detail.DetailMarkdownParagraph
@@ -79,10 +88,52 @@ fun BulletSingleScreen(
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
     val comments = viewModel.comments.collectAsLazyPagingItems()
+    val likeState by viewModel.likeState.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var selectedThreadId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(comments) {
+        var previousLikes = emptyMap<String, Boolean>()
+        snapshotFlow { comments.loadState.refresh }.collect { refresh ->
+            when (refresh) {
+                is LoadState.Loading -> previousLikes = viewModel.likeState.value.liked
+                is LoadState.NotLoading -> viewModel.onCommentsRefreshed(previousLikes = previousLikes)
+                is LoadState.Error -> Unit
+            }
+        }
+    }
+    val likeError = when (likeState.error) {
+        BulletLikeState.LikeError.NOT_LOGGED_IN -> stringResource(id = R.string.no_login)
+        BulletLikeState.LikeError.REQUEST_FAILED -> stringResource(id = R.string.bullet_like_error)
+        null -> null
+    }
+    LaunchedEffect(likeError) {
+        if (likeError != null) {
+            snackbar.showSnackbar(message = likeError)
+            viewModel.clearLikeError()
+        }
+    }
+    selectedThreadId?.let { id ->
+        val thread = comments.itemSnapshotList.items.firstOrNull { it.idHash == id }
+        if (thread != null) {
+            key(id) {
+                val replies = remember { viewModel.replies(threadIdHash = id) }
+                BulletRepliesSheet(
+                    thread = thread,
+                    replies = replies.collectAsLazyPagingItems(),
+                    onUserClick = { slug ->
+                        selectedThreadId = null
+                        onUserClick(slug)
+                    },
+                    onDismiss = { selectedThreadId = null },
+                )
+            }
+        }
+    }
     val setting = LocalComposeSetting.current
     val readerFontScale by setting.observe(SettingData.readerScale)
         .collectAsStateWithLifecycle(initialValue = 1.15f)
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.onep)) },
@@ -106,7 +157,10 @@ fun BulletSingleScreen(
                 content = content,
                 readerFontScale = readerFontScale,
                 comments = comments,
-                onUserClick = onUserClick
+                likeState = likeState,
+                onLikeClick = viewModel::toggleLike,
+                onRepliesClick = { selectedThreadId = it },
+                onUserClick = onUserClick,
             )
         }
     }
@@ -117,7 +171,10 @@ private fun BulletSingleScreenContent(
     content: BulletSingleContent,
     readerFontScale: Float,
     comments: LazyPagingItems<BulletComment>,
-    onUserClick: (String) -> Unit
+    likeState: BulletLikeState,
+    onLikeClick: (BulletComment) -> Unit,
+    onRepliesClick: (String) -> Unit,
+    onUserClick: (String) -> Unit,
 ) {
     val topic = content.topic
     LazyColumn(
@@ -234,9 +291,15 @@ private fun BulletSingleScreenContent(
             key = comments.itemKey { "comment_${it.idHash}" },
             contentType = { "comment" }
         ) { index ->
-            comments[index]?.let {
-                BulletCommentItem(comment = it, onUserClick = onUserClick)
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            comments[index]?.let { comment ->
+                BulletCommentItem(
+                    comment = likeState.applyTo(comment = comment),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    likePending = comment.idHash in likeState.pending,
+                    onLikeClick = { onLikeClick(comment) },
+                    onRepliesClick = { onRepliesClick(comment.idHash) },
+                    onUserClick = onUserClick,
+                )
             }
         }
         pagingTriState(

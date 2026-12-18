@@ -3,6 +3,8 @@ package com.shihcheeng.sspaiyou.bullet
 import com.shihcheeng.sspaiyou.api.data.bullet.BulletDataModel
 import com.shihcheeng.sspaiyou.api.data.bullet.comment.BulletCommentDataModel
 import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletSingleDataModel
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletThumbUpBody
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletThumbUpResponse
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -13,6 +15,39 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BulletModelTest {
+    @Test
+    fun repliesPreserveNestedAuthorsAndReplyTargets() {
+        val fixture = requireNotNull(javaClass.getResource("/bullet_coments_in_comment.json"))
+        val response = Json.decodeFromString<BulletCommentDataModel>(fixture.readText())
+        assertEquals(0, response.error)
+        assertEquals(1, response.total)
+        val comment = response.data.single()
+        assertEquals("dcig90s4o168r54dlrdg", comment.idHash)
+        assertNull(comment.bullet)
+        assertNull(comment.thread)
+        assertTrue(comment.liked)
+        assertEquals("Leobai", comment.author.nickname)
+        val children = comment.reply.orEmpty()
+        assertEquals(2, children.size)
+        assertEquals("", children.first().replyToUser?.nickname)
+        assertEquals("shihcheeng", children.last().replyToUser?.nickname)
+        assertEquals(children.first().author.slug, children.last().replyToUser?.slug)
+        assertFalse(children.last().liked)
+    }
+
+    @Test
+    fun likeUsesHashAndStatusAndRequiresExplicitSuccess() {
+        val body = BulletThumbUpBody(
+            idHash = "thread",
+            status = 2,
+        )
+        assertEquals("""{"id_hash":"thread","status":2}""", Json.encodeToString(body))
+        assertEquals(0, Json.decodeFromString<BulletThumbUpResponse>("""{"error":0}""").error)
+        assertThrows(SerializationException::class.java) {
+            Json.decodeFromString<BulletThumbUpResponse>("{}")
+        }
+    }
+
     @Test
     fun discussionAndVoteUseTheSameDetailAndListModel() {
         val discussion = """{"title":"Discussion","type":1,"created_at":1792994679,"votes":[]}"""

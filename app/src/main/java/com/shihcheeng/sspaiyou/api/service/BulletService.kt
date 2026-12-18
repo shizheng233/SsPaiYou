@@ -1,9 +1,13 @@
 package com.shihcheeng.sspaiyou.api.service
 
-import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletSingleDataModel
 import com.shihcheeng.sspaiyou.api.data.bullet.comment.BulletCommentDataModel
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletSingleDataModel
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletThumbUpBody
+import com.shihcheeng.sspaiyou.api.data.bullet.single.BulletThumbUpResponse
 import com.shihcheeng.sspaiyou.utils.SSPaiUrl
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Query
 
 interface BulletService {
@@ -25,4 +29,17 @@ interface BulletService {
         @Query("created_at") createdAt: Long
     ): BulletCommentDataModel
 
+    @POST(SSPaiUrl.BULLET_THREAD_LIKE)
+    suspend fun likeBulletPostComment(
+        @Body updateBody: BulletThumbUpBody,
+    ): BulletThumbUpResponse
+
+    @GET(SSPaiUrl.BULLET_THREAD_COMMIT)
+    suspend fun getBulletCommentsInComment(
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int,
+        @Query("thread_id_hash") threadIdHash: String,
+        @Query("created_at") createdAt: Long,
+        @Query("sort_way") sortWay: String = "hot",
+    ): BulletCommentDataModel
 }

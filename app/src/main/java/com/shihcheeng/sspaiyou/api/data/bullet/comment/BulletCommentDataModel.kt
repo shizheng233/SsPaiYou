@@ -8,5 +8,6 @@ import kotlinx.serialization.Serializable
 data class BulletCommentDataModel(
     val data: List<BulletComment> = emptyList(),
     val error: Int,
-    val total: Int = 0
+    val total: Int? = null,
+    val msg: String = "",
 )

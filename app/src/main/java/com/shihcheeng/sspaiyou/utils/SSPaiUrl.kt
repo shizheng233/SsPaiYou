@@ -37,4 +37,6 @@ object SSPaiUrl {
     const val ONLINE_PAGE_GET = "information/user/notification/online/page/get"
     const val HOT_PAGE = "article/hot/page/get"
     const val USER_ACTIVITY_USER_PAGE = "information/user/activity/user/page/get"
+    const val BULLET_THREAD_LIKE = "bullet/thread/user/like/status/update"
+    const val BULLET_THREAD_COMMIT = "bullet/thread/comment/page/get"
 }
