@@ -118,8 +118,11 @@ fun DetailScreenContent(
                     .padding(top = 8.dp, bottom = 16.dp)
                     .padding(horizontal = 16.dp)
                     .then(
-                        if (!hasBanner) Modifier.windowInsetsPadding(WindowInsets.statusBars)
-                        else Modifier
+                        if (readerNewFace && !hasBanner) {
+                            Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                        } else {
+                            Modifier
+                        }
                     ),
                 title = title,
                 publishedDate = publishedDate,
