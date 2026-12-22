@@ -243,7 +243,10 @@ fun DetailScreen(
                                 type = "text/plain"
                                 putExtra(
                                     Intent.EXTRA_TEXT,
-                                    detailArticleUrl(viewModel.id, article.id)
+                                    detailArticleUrl(
+                                        routeId = article.routeSlug,
+                                        articleId = article.id,
+                                    )
                                 )
                             }
                             context.startActivity(Intent.createChooser(intent, shareTitle))

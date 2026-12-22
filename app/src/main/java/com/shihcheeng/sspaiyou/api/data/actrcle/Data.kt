@@ -4,6 +4,7 @@ package com.shihcheeng.sspaiyou.api.data.actrcle
 import androidx.annotation.Keep
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Keep
 @Serializable
@@ -39,7 +40,7 @@ data class Data(
     @SerialName("body")
     val body: String = "",
     @SerialName("body_extends")
-    val bodyExtends: List<BodyExtendsBody>,
+    val bodyExtends: List<BodyExtendsBody> = emptyList(),
     @SerialName("column_author")
     val columnAuthor: Boolean = false,
     @SerialName("comment_file_on")
@@ -112,6 +113,8 @@ data class Data(
     val seriesUseStartTime: Int = 0,
     @SerialName("show_content_table")
     val showContentTable: Boolean = false,
+    @SerialName("slug")
+    val slug: String? = null,
     @SerialName("sign_contract_request_fields")
     val signContractRequestFields: String = "",
     @SerialName("summary")
@@ -135,7 +138,10 @@ data class Data(
     @SerialName("video_platform_type")
     val videoPlatformType: Int = 0,
     @SerialName("words")
-    val words: Int = 0
+    val words: Int = 0,
+    // 仅记录实际用于加载详情的 slug，供分享和阅读历史复用。
+    @Transient
+    val routeSlug: String? = null,
 ) : IActData
 
 typealias ArticleData = Data

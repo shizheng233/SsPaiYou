@@ -192,7 +192,7 @@ class DetailViewModel @Inject constructor(
         val ownerKey = currentHistoryOwnerKey() ?: return
         try {
             val existing = historyRepository.getHistoryByPostId(ownerKey, article.id)
-            val memberSlug = id?.takeIf { it.toIntOrNull() == null && it.isNotBlank() }
+            val memberSlug = article.routeSlug
             val preserveMemberRoute = memberSlug == null &&
                     existing?.detailRoute == LocalRecordDataModel.DETAIL_ROUTE_MEMBER_SLUG &&
                     !existing.slug.isNullOrBlank()

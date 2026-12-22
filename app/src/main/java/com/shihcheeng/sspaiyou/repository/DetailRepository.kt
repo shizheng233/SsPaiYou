@@ -3,15 +3,16 @@ package com.shihcheeng.sspaiyou.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import com.shihcheeng.sspaiyou.api.data.actrcle.ArticleData
+import com.shihcheeng.sspaiyou.api.data.actrcle.ArticleDataModel
 import com.shihcheeng.sspaiyou.api.data.actrcle.ArticleFavouriteRequest
 import com.shihcheeng.sspaiyou.api.data.actrcle.ArticleLikeRequest
 import com.shihcheeng.sspaiyou.api.data.actrcle.comment.ArticleComment
 import com.shihcheeng.sspaiyou.api.data.actrcle.comment.CommentPostRequest
 import com.shihcheeng.sspaiyou.api.service.ArticleService
 import com.shihcheeng.sspaiyou.paging.ArticleCommentPaging
-import kotlinx.coroutines.Dispatchers
+import com.shihcheeng.sspaiyou.utils.SSPaiSlugResolver
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -56,18 +57,22 @@ class DetailRepository @Inject constructor(
         check(response.error == 0) { "喜欢操作失败：${response.error}" }
     }
 
-    suspend fun getArticleDetail(id: String) = withContext(Dispatchers.Default) {
-        runCatching {
-            if (id.toIntOrNull() == null) {
-                service.getMemberArticleDetail(slug = id)
-            } else {
-                service.getArticleDetail(id = id)
-            }
-        }.onSuccess {
-            if (it.error != 0) {
-                throw Exception("错误：${it.error}")
-            }
-        }.getOrThrow().data
+    suspend fun getArticleDetail(id: String): ArticleData {
+        if (id.toIntOrNull() == null) return getArticleBySlug(slug = id)
+
+        val response = service.getArticleDetail(id = id)
+        val slug = SSPaiSlugResolver.resolve(response = response) ?: return response.requireArticle()
+        return getArticleBySlug(slug = slug)
+    }
+
+    private suspend fun getArticleBySlug(slug: String): ArticleData {
+        val response = service.getMemberArticleDetail(slug = slug)
+        return response.requireArticle().copy(routeSlug = slug)
+    }
+
+    private fun ArticleDataModel.requireArticle(): ArticleData {
+        check(error == 0) { "错误：$error" }
+        return data
     }
 
     suspend fun postComment(
